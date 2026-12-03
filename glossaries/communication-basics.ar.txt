@@ -1,0 +1,16 @@
+# Course glossary: Basics of Effective Communication (English -> Arabic)
+# One term per line: `English term = Arabic term`. These always override the model.
+communication = التواصل
+effective communication = التواصل الفعّال
+communication process = عملية التواصل
+communication channels = قنوات التواصل
+message = الرسالة
+sender = المُرسِل
+receiver = المُستقبِل
+feedback = التغذية الراجعة
+feedback loop = حلقة التغذية الراجعة
+shared meaning = معنى مشترك
+nonverbal messages = الرسائل غير اللفظية
+listening skills = مهارات الاستماع
+misunderstanding = سوء الفهم
+learners = المتعلمون

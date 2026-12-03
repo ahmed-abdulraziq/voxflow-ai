@@ -1,0 +1,10 @@
+# Speech-to-text worker environment (no PyTorch here on purpose).
+# faster-whisper uses CTranslate2, which needs CUDA 12 cuBLAS + cuDNN 9 DLLs.
+# They come from NVIDIA's pip wheels, so no system CUDA Toolkit is required.
+faster-whisper>=1.2,<2
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10
+huggingface_hub
+truststore
+psutil
+nvidia-ml-py

@@ -1,0 +1,34 @@
+# Arabic pronunciation fixes, applied after CATT adds tashkeel (workers/pronounce.py).
+#
+# Write each word with the tashkeel it must have. One or more words per line.
+# A letter you leave bare keeps CATT's mark, so leave the last letter bare to keep
+# the case ending (الدِّرَاسِيَّة), or mark it to force it (انْتَقِلْ).
+# Words with و ف ب ل ك attached are matched too (لِرُؤْيَة from رُؤْيَة).
+# Spelling is fixed too: an entry matches ا/أ/إ/آ and ى/ي alike (تعلمى -> تَعَلُّمِي).
+# Words from the course glossary that are written with tashkeel are added automatically.
+#
+# Built-in rules (no list needed): the future prefix سَـ (never سْـ), and the learner
+# is addressed as masculine "you" throughout (word-final كِ -> كَ, not on ال words).
+
+[always]
+# CATT says دَرَاسِيّ (with fatha) and drops the shadda in دِرَاسِيًّا
+دِرَاسِيّ دِرَاسِيَّة الدِّرَاسِيّ الدِّرَاسِيَّة دِرَاسِيًّا
+# CATT adds a shadda after لِ (لِرُّؤْيَة)
+رُؤْيَة
+# CATT says سْتَجِدُّ
+سَتَجِدُ سَتَجِدُونَ سَتَرَى سَتَتَمَكَّنُ
+# Interface words. The model writes تعلمى; CATT reads ملف as مُلْف.
+تَعَلُّمِي مِلَفّ الْمِلَفّ مِلَفَّات الْمِلَفَّات
+# Common words CATT misreads (مَثَلُ, فُورِي, لِلأَسْفِ, يُوَفَّرُ)
+مِثْل فَوْرِيّ فَوْرِيَّة الْفَوْرِيّ لِلْأَسَفِ يُوَفِّر تُوَفِّر الْإِلِكْتُرُونِيّ إِلِكْتُرُونِيّ
+
+[command]
+# Imperatives (you, masculine singular). CATT often reads them as the past tense
+# (انْتَقَلَ = "he moved"). Applied only at the start of a sentence or clause,
+# after ثم, or with و/ف attached, where a course video gives an instruction.
+# A trailing + marks a verb that takes a direct object: the next word gets the
+# object case (اسْتَخْدِمْ مُرَشِّحَ، not مُرَشِّحُ).
+انْتَقِلْ اسْتَخْدِمْ+ انْقُرْ اخْتَرْ+ اضْغَطْ اذْهَبْ افْتَحْ+ أَغْلِقْ+ أَدْخِلْ+ اكْتُبْ+
+حَدِّدْ+ اسْحَبْ+ أَضِفْ+ احْذِفْ+ احْفَظْ+ ابْدَأْ+ تَابِعْ+ شَاهِدْ+ رَاجِعْ+ تَأَكَّدْ
+اتَّبِعْ+ ارْجِعْ قُمْ اعْرِضْ+ ابْحَثْ حَمِّلْ+ أَكْمِلْ+ اقْرَأْ+ لَاحِظْ+ انْتَظِرْ
+جَرِّبْ+ اسْتَعْرِضْ+ غَيِّرْ+ أَرْسِلْ+ تَحَقَّقْ اخْتَبِرْ+ انْسَخْ+ أَلْصِقْ+ مَرِّرْ+ انْظُرْ

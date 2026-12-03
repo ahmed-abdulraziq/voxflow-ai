@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoxFlow Dubbing</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2230; --muted: #667085; --line: #e4e7ec;
+    --accent: #2f6fed; --accent-soft: #e8efff; --ok: #12805c; --ok-soft: #e6f6ef;
+    --warn: #b54708; --warn-soft: #fff4e5; --bad: #c4320a; --bad-soft: #fdeceb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1218; --card: #171b23; --text: #e6e9ef; --muted: #98a2b3; --line: #2a303c;
+      --accent: #6b9bff; --accent-soft: #1c2740; --ok: #4cc79a; --ok-soft: #13261f;
+      --warn: #f5a35c; --warn-soft: #2b2116; --bad: #f07a63; --bad-soft: #2c1815;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.6 "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif; }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: var(--card);
+           display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
+  header .sys { color: var(--muted); font-size: 13px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px; display: grid;
+         grid-template-columns: 360px 1fr; gap: 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  label.field { display: block; margin: 12px 0 6px; font-weight: 600; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 22px 12px; text-align: center;
+          color: var(--muted); cursor: pointer; transition: .15s; }
+  .drop.over, .drop:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .drop b { color: var(--text); display: block; word-break: break-all; }
+  .seg { display: flex; gap: 8px; }
+  .seg label { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 10px; text-align: center;
+               cursor: pointer; }
+  .seg input { display: none; }
+  .seg input:checked + span { color: var(--accent); font-weight: 700; }
+  .seg label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  textarea { width: 100%; min-height: 90px; border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+             background: var(--bg); color: var(--text); font: 13px/1.5 Consolas, monospace; direction: ltr; }
+  details summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  button { margin-top: 16px; width: 100%; padding: 11px; border: 0; border-radius: 8px; background: var(--accent);
+           color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  .msg { margin-top: 10px; font-size: 13.5px; }
+  .msg.err { color: var(--bad); }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+  .jobs { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .job { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+  .job.active { border-color: var(--accent); background: var(--accent-soft); }
+  .job .top { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+  .job .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; }
+  .pill { font-size: 12px; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+  .pill.queued { background: var(--line); color: var(--muted); }
+  .pill.running { background: var(--accent-soft); color: var(--accent); }
+  .pill.done { background: var(--ok-soft); color: var(--ok); }
+  .pill.failed { background: var(--bad-soft); color: var(--bad); }
+  .job .bar { margin-top: 8px; height: 5px; }
+  .empty { color: var(--muted); text-align: center; padding: 40px 10px; }
+  .stage { color: var(--muted); font-size: 13.5px; margin: 8px 0 14px; direction: ltr; text-align: right; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .stat { flex: 1; min-width: 120px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat .v { font-size: 20px; font-weight: 700; }
+  .stat .k { color: var(--muted); font-size: 12.5px; }
+  video { width: 100%; border-radius: 10px; background: #000; max-height: 420px; }
+  .downloads { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .downloads a { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none;
+                 color: var(--text); font-size: 13.5px; }
+  .downloads a.main { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .alert { border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 14px; }
+  .alert.bad { background: var(--bad-soft); color: var(--bad); }
+  .alert.warn { background: var(--warn-soft); color: var(--warn); }
+  .alert.ok { background: var(--ok-soft); color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: start; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  td.time { color: var(--muted); white-space: nowrap; direction: ltr; font-variant-numeric: tabular-nums; }
+  td.src { direction: ltr; text-align: left; }
+  tr.flagged td { background: var(--warn-soft); }
+  .flag { color: var(--warn); font-size: 12.5px; margin-top: 4px; }
+  .tag { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-inline-start: 4px; }
+  .table-wrap { overflow-x: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎙️ VoxFlow: دبلجة الفيديوهات بصوت المتحدث</h1>
+  <div class="sys" id="sys">…</div>
+</header>
+
+<main>
+  <section>
+    <div class="card">
+      <h2>فيديو جديد</h2>
+      <form id="form">
+        <div class="drop" id="drop">
+          <input type="file" id="file" accept="video/*,audio/*" hidden>
+          <span id="dropText">اسحب الفيديو هنا أو اضغط للاختيار</span>
+        </div>
+
+        <label class="field">الدبلجة إلى</label>
+        <div class="seg">
+          <label><input type="radio" name="target" value="ar" checked><span>العربية</span></label>
+          <label><input type="radio" name="target" value="en"><span>English</span></label>
+        </div>
+
+        <details>
+          <summary>قاموس مصطلحات الكورس (اختياري)</summary>
+          <textarea id="glossary" placeholder="communication = التواصل&#10;feedback loop = حلقة التغذية الراجعة"></textarea>
+          <div class="hint">سطر لكل مصطلح: <code>المصطلح الأصلي = الترجمة</code>. المصطلحات هنا تُستخدم دائمًا كما هي.</div>
+        </details>
+
+        <button id="submit" type="submit" disabled>ابدأ الدبلجة</button>
+        <div class="bar" id="upBar" hidden style="margin-top:10px"><i></i></div>
+        <div class="msg" id="formMsg"></div>
+      </form>
+    </div>
+
+    <div class="jobs" id="jobs"></div>
+  </section>
+
+  <section class="card" id="detail">
+    <div class="empty">ارفع فيديو أو اختر مهمة من القائمة لعرض تفاصيلها.</div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const LANG = { ar: "العربية", en: "English" };
+const STATE = { queued: "في الانتظار", running: "جارٍ التنفيذ", done: "تم", failed: "فشل" };
+let selected = null, jobs = [], reportFor = null;
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmtTime(sec) { if (sec == null) return "–"; const m = Math.floor(sec / 60), s = Math.round(sec % 60); return m ? `${m} د ${s} ث` : `${s} ث`; }
+function stageText(stage) {
+  if (!stage) return "";
+  const map = [
+    [/^extract audio/, "استخراج الصوت"], [/^transcribe/, "تفريغ الكلام (Whisper)"],
+    [/^pick reference/, "اختيار عينة صوت المتحدث"], [/^translate/, "الترجمة (Qwen3)"],
+    [/^check translation/, "مراجعة معنى الترجمة"], [/^speak .*r1_try1/, "توليد الصوت (SILMA)"],
+    [/^speak/, "إعادة توليد جمل لم تنجح في الفحص"], [/^listen back/, "فحص النطق كلمة بكلمة (Whisper)"],
+    [/^reword/, "إعادة صياغة جمل أطول من وقتها"], [/^assemble/, "تجميع الملف النهائي"],
+    [/^preview/, "إنشاء فيديو المعاينة"], [/^done/, "انتهى"], [/^failed/, "فشل"], [/^starting/, "بدء التشغيل"],
+  ];
+  for (const [re, t] of map) if (re.test(stage)) return t;
+  return stage;
+}
+
+// ---------- upload ----------
+const fileInput = $("#file"), drop = $("#drop");
+drop.onclick = () => fileInput.click();
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); if (e.dataTransfer.files[0]) { fileInput.files = e.dataTransfer.files; onFile(); } };
+fileInput.onchange = onFile;
+function onFile() {
+  const f = fileInput.files[0];
+  $("#dropText").innerHTML = f ? `<b>${esc(f.name)}</b>${(f.size / 1048576).toFixed(1)} MB` : "اسحب الفيديو هنا أو اضغط للاختيار";
+  $("#submit").disabled = !f;
+}
+
+$("#form").onsubmit = (e) => {
+  e.preventDefault();
+  const f = fileInput.files[0]; if (!f) return;
+  const fd = new FormData();
+  fd.append("file", f);
+  fd.append("target", document.querySelector("input[name=target]:checked").value);
+  fd.append("glossary", $("#glossary").value);
+  const xhr = new XMLHttpRequest(), bar = $("#upBar");
+  xhr.open("POST", "/api/jobs");
+  xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) bar.firstElementChild.style.width = (100 * ev.loaded / ev.total) + "%"; };
+  xhr.onload = () => {
+    bar.hidden = true; $("#submit").disabled = false;
+    if (xhr.status === 200) {
+      const { id } = JSON.parse(xhr.responseText);
+      $("#formMsg").className = "msg"; $("#formMsg").textContent = "تم الرفع وأضيفت المهمة إلى قائمة التنفيذ.";
+      fileInput.value = ""; onFile(); select(id); refresh();
+    } else {
+      let detail = xhr.responseText; try { detail = JSON.parse(xhr.responseText).detail; } catch {}
+      $("#formMsg").className = "msg err"; $("#formMsg").textContent = "فشل الرفع: " + detail;
+    }
+  };
+  xhr.onerror = () => { bar.hidden = true; $("#submit").disabled = false; $("#formMsg").className = "msg err"; $("#formMsg").textContent = "تعذر الاتصال بالخادم."; };
+  bar.hidden = false; bar.firstElementChild.style.width = "0"; $("#submit").disabled = true;
+  $("#formMsg").className = "msg"; $("#formMsg").textContent = "جارٍ رفع الملف…";
+  xhr.send(fd);
+};
+
+// ---------- jobs list ----------
+async function refresh() {
+  try {
+    jobs = await (await fetch("/api/jobs")).json();
+    renderList();
+    if (!selected && jobs.length) select(jobs[0].id);
+    else if (selected) renderDetail(jobs.find(j => j.id === selected));
+    const sys = await (await fetch("/api/system")).json();
+    $("#sys").textContent = sys.gpu
+      ? `${sys.gpu.name} · VRAM ${sys.gpu.memory_used_mb}/${sys.gpu.memory_total_mb} MB · في الانتظار: ${sys.queued}`
+      : `بدون GPU · في الانتظار: ${sys.queued}`;
+  } catch { $("#sys").textContent = "الخادم غير متاح"; }
+}
+
+function renderList() {
+  $("#jobs").innerHTML = jobs.map(j => `
+    <div class="job ${j.id === selected ? "active" : ""}" data-id="${j.id}">
+      <div class="top"><span class="name">${esc(j.filename)}</span><span class="pill ${j.state}">${STATE[j.state] || j.state}</span></div>
+      <div class="hint">→ ${LANG[j.target]} · ${fmtTime(j.duration)}</div>
+      ${j.state === "running" ? `<div class="bar"><i style="width:${j.progress || 0}%"></i></div>` : ""}
+    </div>`).join("");
+  document.querySelectorAll(".job").forEach(el => el.onclick = () => select(el.dataset.id));
+}
+
+function select(id) { selected = id; reportFor = null; renderList(); renderDetail(jobs.find(j => j.id === id)); }
+
+// ---------- detail ----------
+function renderDetail(j) {
+  const box = $("#detail");
+  if (!j) { box.innerHTML = `<div class="empty">جارٍ التحميل…</div>`; return; }
+  const head = `<h2 style="direction:ltr;text-align:right">${esc(j.filename)}</h2>
+    <div class="hint">الدبلجة إلى ${LANG[j.target]}${j.source_language ? ` · لغة الفيديو الأصلية: ${LANG[j.source_language] || j.source_language}` : ""}</div>`;
+  if (j.state === "queued") {
+    box.innerHTML = head + `<div class="alert warn">في الانتظار${j.queue_position ? ` (الترتيب ${j.queue_position})` : ""}. المهام تُنفَّذ واحدة تلو الأخرى.</div>`;
+    return;
+  }
+  if (j.state === "running") {
+    box.innerHTML = head + `<div class="stage">${esc(stageText(j.stage))} <span class="hint">${esc(j.stage || "")}</span></div>
+      <div class="bar"><i style="width:${j.progress || 0}%"></i></div>
+      <div class="hint" style="margin-top:6px">${j.progress || 0}%</div>`;
+    return;
+  }
+  if (j.state === "failed") {
+    box.innerHTML = head + `<div class="alert bad">فشلت المهمة: ${esc(j.error || "خطأ غير معروف")}</div>
+      <div class="hint">آخر مرحلة: ${esc(j.stage || "–")}. التفاصيل في data/jobs/${esc(j.id)}/dub.log</div>`;
+    return;
+  }
+  // done
+  const r = j.result || {}, f = r.files || {};
+  if (reportFor === j.id) return;          // already rendered; don't reset the video player
+  reportFor = j.id;
+  let html = head;
+  if (r.dubbed === false) {
+    html += `<div class="alert warn">الفيديو أصلًا باللغة ${LANG[j.target]}، فلم تتم دبلجة. الملف الناتج هو الصوت الأصلي.</div>`;
+  }
+  html += `<div class="stats">
+      <div class="stat"><div class="v">${fmtTime(j.duration)}</div><div class="k">طول الفيديو</div></div>
+      <div class="stat"><div class="v">${fmtTime(r.total_seconds)}</div><div class="k">وقت المعالجة</div></div>
+      <div class="stat"><div class="v" id="nLines">–</div><div class="k">جملة</div></div>
+      <div class="stat"><div class="v" id="nFlag">${r.flagged ?? 0}</div><div class="k">تحتاج مراجعة</div></div>
+    </div>`;
+  if (f.preview) html += `<video controls preload="metadata" src="${f.preview}"></video>`;
+  html += `<div class="downloads">
+      ${f.m4a ? `<a class="main" href="${f.m4a}" download>تحميل الصوت M4A (لـ HLS)</a>` : ""}
+      ${f.wav ? `<a href="${f.wav}" download>WAV (نسخة أصلية)</a>` : ""}
+      ${f.preview ? `<a href="${f.preview}" download>فيديو المعاينة MP4</a>` : ""}
+    </div>
+    <div id="report"><div class="hint">جارٍ تحميل التقرير…</div></div>`;
+  box.innerHTML = html;
+  loadReport(j);
+}
+
+async function loadReport(j) {
+  const data = await (await fetch(`/api/jobs/${j.id}/report`)).json();
+  const rep = data.report, el = $("#report");
+  if (!rep) {
+    el.innerHTML = `<h2 style="margin-top:18px">النص الأصلي</h2>` + table(data.transcript.map(s => ({ time: `${s.start.toFixed(1)}–${s.end.toFixed(1)}`, source: s.text })), false);
+    $("#nLines").textContent = data.transcript.length;
+    return;
+  }
+  $("#nLines").textContent = rep.lines;
+  const flagged = rep.details.filter(d => d.flags.length);
+  el.innerHTML = (flagged.length
+      ? `<div class="alert warn">${flagged.length} جملة تحتاج مراجعة بشرية (مظللة في الجدول).</div>`
+      : `<div class="alert ok">كل الجمل اجتازت فحص الترجمة وفحص النطق.</div>`)
+    + `<h2 style="margin-top:18px">النص والترجمة</h2>` + table(rep.details, true);
+}
+
+function table(rows, withTr) {
+  return `<div class="table-wrap"><table><thead><tr><th>الوقت</th><th>الأصل</th>${withTr ? "<th>الدبلجة</th>" : ""}</tr></thead><tbody>${
+    rows.map(d => `<tr class="${d.flags && d.flags.length ? "flagged" : ""}">
+      <td class="time">${esc(d.time.replace("-", "–"))}</td>
+      <td class="src">${esc(d.source)}</td>
+      ${withTr ? `<td>${esc(d.translation)}${d.reworded ? `<span class="tag">أعيدت صياغتها</span>` : ""}${d.speed > 1.001 ? `<span class="tag">${d.speed.toFixed(2)}×</span>` : ""}
+        ${(d.flags || []).map(x => `<div class="flag">⚠ ${esc(x)}</div>`).join("")}</td>` : ""}
+    </tr>`).join("")}</tbody></table></div>`;
+}
+
+refresh();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

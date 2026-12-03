@@ -1,0 +1,38 @@
+# Text-to-speech worker environment (SILMA TTS).
+# Install in this order (see README):
+#   uv pip install --python envs\tts\Scripts\python.exe -r requirements\tts.txt --index-strategy unsafe-best-match
+#   uv pip install --python envs\tts\Scripts\python.exe --no-deps silma-tts==1.0.5
+#
+# PyTorch 2.8 + CUDA 12.6 wheels: driver 560.94 supports CUDA <= 12.6.
+# torchaudio 2.8 still reads audio without torchcodec, which avoids a
+# Windows-fragile dependency.
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.8.0
+torchaudio==2.8.0
+
+# SILMA's runtime imports. We skip silma-tts's own dependency list because it
+# pins nemo_text_processing, which needs pynini, which does not build on
+# Windows. nemo is only used for number normalization, which the worker does
+# itself with num2words (a stub keeps SILMA's import working).
+numpy<=1.26.4
+catt_tashkeel==1.0.2
+x_transformers>=1.31.14
+ema_pytorch>=0.5.2
+hydra-core>=1.3.0
+omegaconf
+torchdiffeq
+vocos
+transformers
+librosa
+soundfile
+pydub
+safetensors
+cached_path
+matplotlib
+tqdm>=4.65.0
+unidecode
+huggingface_hub
+num2words
+truststore
+psutil
+nvidia-ml-py
